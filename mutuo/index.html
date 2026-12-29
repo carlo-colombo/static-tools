@@ -28,13 +28,19 @@ header h1{font-size:clamp(1.5rem,3vw,2rem);margin:0;line-height:1.15}
 header p{margin:.2rem 0 0;color:var(--muted);font-size:.95rem}
 main{max-width:1180px;margin:0 auto;padding:0 1rem 2rem}
 .layout{display:grid;grid-template-columns:minmax(320px,430px) minmax(0,1fr);gap:1rem;align-items:start}
+.side{display:flex;flex-direction:column;gap:1rem;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;min-width:0}
 .panel h2{font-size:1.05rem;margin:0 0 .7rem;padding-bottom:.45rem;border-bottom:1px solid var(--line)}
 .panel h2:not(:first-child){margin-top:1.2rem}
 label{display:flex;flex-direction:column;gap:.3rem;font-size:.86rem;font-weight:600;color:var(--muted);min-width:0}
 label .hint{font-weight:400;font-size:.76rem}
 input,select{font:inherit;font-size:.98rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:.55rem .65rem;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
-input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:1px;border-color:var(--accent)}
+button{font:inherit;font-weight:700;font-size:.88rem;color:var(--accent-ink);background:var(--accent);border:1px solid transparent;border-radius:9px;padding:.55rem .75rem;cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(1.07)}
+button.ghost{background:var(--soft);color:var(--ink);border-color:var(--line)}
+button.danger{background:transparent;color:var(--bad);border-color:var(--line)}
+button.small{padding:.32rem .55rem;font-size:.78rem;border-radius:7px}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:1px;border-color:var(--accent)}
 small{font-size:.76rem;color:var(--muted);font-weight:400}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
@@ -65,8 +71,15 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
 .notes ul{padding-left:1.15rem;margin:.4rem 0}
 .notes li{margin:.35rem 0}
 .notes strong{color:var(--ink)}
+.save-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem}
+.saved-list{list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.saved-list li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+.saved-list li.empty{display:block;color:var(--muted);font-size:.85rem;background:transparent;border-style:dashed}
+.saved-list strong{display:block;font-size:.88rem;overflow-wrap:anywhere}
+.saved-list small{display:block;font-size:.74rem;color:var(--muted)}
+.saved-actions{display:flex;gap:.35rem;flex-shrink:0}
 @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.result-head{grid-template-columns:1fr}}
-@media (max-width:560px){.grid3,.grid2,.cards{grid-template-columns:1fr}header{padding-top:.8rem}}
+@media (max-width:560px){.grid3,.grid2,.cards{grid-template-columns:1fr}header{padding-top:.8rem}.save-row{grid-template-columns:1fr 1fr}.save-row input{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -79,6 +92,7 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
 </header>
 <main>
   <div class="layout">
+    <div class="side">
     <form id="form" class="panel" novalidate>
       <h2>Dati del mutuo</h2>
       <div class="grid3">
@@ -136,6 +150,18 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
       </div>
       <p class="error" id="error" role="alert"></p>
     </form>
+    <section class="panel" aria-labelledby="saved-title">
+      <h2 id="saved-title">Simulazioni salvate</h2>
+      <div class="save-row">
+        <input id="saveName" type="text" maxlength="80" placeholder="Nome (opzionale)" aria-label="Nome simulazione">
+        <button id="saveBtn" type="button">Salva</button>
+        <button id="copyBtn" type="button" class="ghost">Copia link</button>
+      </div>
+      <p class="stats-note" id="saveMsg" role="status" aria-live="polite"></p>
+      <ul class="saved-list" id="savedList"></ul>
+      <p class="stats-note">Salvate solo in questo browser (localStorage). Il link contiene i parametri della simulazione.</p>
+    </section>
+    </div>
 
     <section id="results" class="panel" aria-live="polite"></section>
   </div>
@@ -151,6 +177,7 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
       <li><strong>Mutuo oltre il costo dell'immobile:</strong> se inserisci il costo di acquisto comprensivo di spese, la quota detraibile viene ridotta in proporzione (costo / mutuo).</li>
       <li><strong>Riordino detrazioni (dal 2025):</strong> per redditi oltre 75.000 € e mutui stipulati dal 1° gennaio 2025, le spese detraibili complessive sono limitate a 14.000 € (reddito 75.000–100.000 €) o 8.000 € (oltre 100.000 €), moltiplicati per 0,5 (nessun figlio), 0,7 (un figlio), 0,85 (due figli) o 1 (più di due figli o figlio con disabilità). Le spese sanitarie sono escluse dal limite. I mutui stipulati entro il 31/12/2024 non sono soggetti al riordino. Per surroga o rinegoziazione rileva la data del nuovo contratto.</li>
       <li><strong>Altri oneri detraibili:</strong> il simulatore li sottrae dal tetto complessivo del riordino assumendo che il mutuo venga ridotto dopo oneri di aliquota pari o superiore; il riordino reale riduce prima le detrazioni con percentuale più bassa. Verifica sempre il risultato con il commercialista o il 730.</li>
+      <li><strong>Link e salvataggi:</strong> tutti i parametri vengono scritti nell'URL, quindi il link è condivisibile. Le simulazioni salvate restano nel localStorage del browser e non vengono inviate a nessun server.</li>
     </ul>
     <p>Fonte: Agenzia delle Entrate, <em>Tutte le agevolazioni della dichiarazione 2026 — Interessi passivi per mutui</em>; art. 15 e art. 16-ter TUIR. Simulazione indicativa, non sostituisce consulenza bancaria o fiscale.</p>
   </section>
@@ -164,11 +191,94 @@ const form = document.getElementById('form');
 const results = document.getElementById('results');
 const errorEl = document.getElementById('error');
 const amountHint = document.getElementById('amountHint');
+const savedList = document.getElementById('savedList');
+const saveName = document.getElementById('saveName');
+const saveMsg = document.getElementById('saveMsg');
+const saveBtn = document.getElementById('saveBtn');
+const copyBtn = document.getElementById('copyBtn');
+
+const FIELD_IDS = ['amountK', 'rate', 'years', 'bank', 'perito', 'mutuo', 'purpose', 'contractYear', 'income', 'children', 'otherDeductible', 'propertyCost'];
+const STORAGE_KEY = 'mutuo-simulations-v1';
+
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const read = (id) => {
   const raw = document.getElementById(id).value.trim().replace(',', '.');
   return raw === '' ? NaN : Number(raw);
 };
+
+function currentRaw() {
+  const out = {};
+  for (const id of FIELD_IDS) out[id] = document.getElementById(id).value;
+  return out;
+}
+
+function applyParams(source) {
+  const get = (key) => source instanceof URLSearchParams ? source.get(key) : source[key];
+  for (const id of FIELD_IDS) {
+    const val = get(id);
+    if (val === null || val === undefined || val === '') continue;
+    const el = document.getElementById(id);
+    if (el.tagName === 'SELECT') {
+      if ([...el.options].some(o => o.value === String(val))) el.value = String(val);
+    } else {
+      const num = Number(String(val).replace(',', '.'));
+      if (Number.isFinite(num)) el.value = String(num);
+    }
+  }
+}
+
+function syncUrl() {
+  const raw = currentRaw();
+  const params = new URLSearchParams();
+  for (const id of FIELD_IDS) params.set(id, raw[id]);
+  try {
+    history.replaceState(null, '', `${location.pathname}?${params.toString()}${location.hash}`);
+  } catch {}
+}
+
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter(item => item && typeof item === 'object' && item.id && item.params) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSaved(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    saveMsg.textContent = 'Impossibile salvare: localStorage non disponibile.';
+    return false;
+  }
+}
+
+function renderSaved() {
+  const list = loadSaved();
+  if (!list.length) {
+    savedList.innerHTML = '<li class="empty">Nessuna simulazione salvata.</li>';
+    return;
+  }
+  savedList.innerHTML = list.map(item => {
+    const p = item.params || {};
+    const amount = Number(p.amountK), rate = Number(p.rate), years = Number(p.years);
+    const summary = Number.isFinite(amount) && Number.isFinite(rate) && Number.isFinite(years)
+      ? `${eur.format(amount * 1000)} · ${rate}% · ${years} anni`
+      : '';
+    const date = item.savedAt ? new Date(item.savedAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    return `<li>
+      <div><strong>${escHtml(item.name || 'Senza nome')}</strong><small>${escHtml(summary)}${date ? ` · ${escHtml(date)}` : ''}</small></div>
+      <div class="saved-actions">
+        <button type="button" class="small ghost" data-action="load" data-id="${escHtml(item.id)}">Carica</button>
+        <button type="button" class="small danger" data-action="delete" data-id="${escHtml(item.id)}">Elimina</button>
+      </div>
+    </li>`;
+  }).join('');
+}
 
 function readInputs() {
   return {
@@ -199,6 +309,7 @@ function validate(v) {
 }
 
 function render() {
+  syncUrl();
   const v = readInputs();
   amountHint.textContent = Number.isFinite(v.amountK) && v.amountK > 0 ? `= ${eur.format(v.amountK * 1000)}` : '= € —';
 
@@ -269,6 +380,62 @@ function render() {
 form.addEventListener('input', render);
 form.addEventListener('change', render);
 form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+
+function saveCurrent() {
+  const v = readInputs();
+  const error = validate(v);
+  errorEl.textContent = error;
+  if (error) {
+    saveMsg.textContent = 'Correggi i dati prima di salvare.';
+    return;
+  }
+  const list = loadSaved();
+  const name = saveName.value.trim() || `Mutuo ${v.amountK} mila € · ${v.rate}% · ${v.years} anni`;
+  list.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    name,
+    params: currentRaw(),
+    savedAt: new Date().toISOString()
+  });
+  if (persistSaved(list)) {
+    saveName.value = '';
+    renderSaved();
+    saveMsg.textContent = 'Simulazione salvata.';
+  }
+}
+
+savedList.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const list = loadSaved();
+  const item = list.find(entry => entry.id === btn.dataset.id);
+  if (!item) return;
+  if (btn.dataset.action === 'load') {
+    applyParams(item.params || {});
+    render();
+    saveMsg.textContent = `Simulazione caricata: ${item.name || 'Senza nome'}.`;
+  } else if (btn.dataset.action === 'delete') {
+    if (!confirm(`Eliminare "${item.name || 'Senza nome'}"?`)) return;
+    persistSaved(list.filter(entry => entry.id !== item.id));
+    renderSaved();
+    saveMsg.textContent = 'Simulazione eliminata.';
+  }
+});
+
+saveBtn.addEventListener('click', saveCurrent);
+
+copyBtn.addEventListener('click', async () => {
+  syncUrl();
+  try {
+    await navigator.clipboard.writeText(location.href);
+    saveMsg.textContent = 'Link copiato negli appunti.';
+  } catch {
+    window.prompt('Copia il link della simulazione:', location.href);
+  }
+});
+
+applyParams(new URLSearchParams(location.search));
+renderSaved();
 render();
 </script>
 <script>
