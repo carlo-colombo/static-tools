@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { simulate, simulateFinancing } from '../mutuo/calc.mjs';
+import { simulate, simulateFinancing, breakEvenFinancingRate } from '../mutuo/calc.mjs';
 
 const base = {
     amountK: 200,
@@ -70,6 +70,14 @@ assert.equal(fin.extraCost, fin.totalInterest);
 assert.equal(fin.totalPaid, Math.round((fin.principal + fin.totalInterest) * 100) / 100);
 const finHigher = simulateFinancing({ amountK: 200, rate: 4, years: 25 });
 assert.ok(finHigher.totalInterest > fin.totalInterest);
+const finCosts = simulateFinancing({ amountK: 200, rate: 3, years: 25, openingCosts: 500 });
+assert.equal(finCosts.extraCost, Math.round((fin.totalInterest + 500) * 100) / 100);
+assert.equal(finCosts.openingCosts, 500);
+const be = breakEvenFinancingRate({ amountK: 200, years: 25, targetExtraCost: finHigher.extraCost });
+assert.ok(Math.abs(be - 4) < 0.011, `break-even rate ${be}`);
+const beWithCosts = breakEvenFinancingRate({ amountK: 200, years: 25, targetExtraCost: finHigher.extraCost, openingCosts: 500 });
+assert.ok(beWithCosts < be);
+assert.equal(breakEvenFinancingRate({ amountK: 200, years: 25, targetExtraCost: 1000, openingCosts: 2000 }), null);
 assert.equal(m.extraCost, Math.round((m.totalInterest + m.initialCosts - m.totalDeduction) * 100) / 100);
 
 console.log('mutuo calc: all tests passed');

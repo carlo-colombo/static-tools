@@ -114,8 +114,9 @@ export function simulate(input) {
     };
 }
 
-export function simulateFinancing({ amountK, rate, years }) {
+export function simulateFinancing({ amountK, rate, years, openingCosts = 0 }) {
     const schedule = amortize(amountK, rate, years);
+    const opening = round2(openingCosts || 0);
     return {
         principal: schedule.principal,
         rate,
@@ -123,8 +124,25 @@ export function simulateFinancing({ amountK, rate, years }) {
         lastPayment: schedule.lastPayment,
         totalInterest: schedule.totalInterest,
         totalPaid: schedule.totalPaid,
-        initialCosts: 0,
+        openingCosts: opening,
+        initialCosts: opening,
         totalDeduction: 0,
-        extraCost: schedule.totalInterest
+        extraCost: round2(schedule.totalInterest + opening)
     };
+}
+
+export function breakEvenFinancingRate({ amountK, years, targetExtraCost, openingCosts = 0 }) {
+    const costAt = (rate) => simulateFinancing({ amountK, rate, years, openingCosts }).extraCost;
+    const minCost = costAt(0);
+    if (minCost > targetExtraCost + 0.01) return null;
+    if (Math.abs(minCost - targetExtraCost) <= 0.01) return 0;
+    let lo = 0;
+    let hi = 10;
+    while (costAt(hi) < targetExtraCost && hi < 1000) hi *= 2;
+    if (costAt(hi) < targetExtraCost) return null;
+    for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if (costAt(mid) < targetExtraCost) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
 }

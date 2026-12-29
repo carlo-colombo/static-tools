@@ -78,7 +78,8 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
 .saved-list strong{display:block;font-size:.88rem;overflow-wrap:anywhere}
 .saved-list small{display:block;font-size:.74rem;color:var(--muted)}
 .saved-actions{display:flex;gap:.35rem;flex-shrink:0}
-.assumption{margin:0;align-self:end;font-size:.82rem;color:var(--muted)}
+.assumption{grid-column:1/-1;margin:0;font-size:.82rem;color:var(--muted)}
+.breakeven{margin:.35rem 0 0;font-size:.82rem;color:var(--muted)}
 .comparison{margin-top:1rem;border-top:1px solid var(--line);padding-top:.9rem}
 .comparison h3{font-size:1rem;margin:0 0 .6rem}
 .compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
@@ -142,7 +143,10 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
           <input id="spread" type="number" inputmode="decimal" min="0" max="30" step="0.1" value="1">
           <small id="finRateHint">Tasso finanziamento: 4% (3% + 1%)</small>
         </label>
-        <p class="assumption">Il finanziamento ha costo di apertura zero, stessa durata e stesso importo, ma nessuna detrazione fiscale.</p>
+        <label>Costi apertura finanziamento (€) <span class="hint">0 = costo zero</span>
+          <input id="finOpening" type="number" inputmode="decimal" min="0" step="10" value="0">
+        </label>
+        <p class="assumption">Stessa durata e stesso importo del mutuo, nessuna detrazione fiscale. Di default il costo di apertura è zero.</p>
       </div>
 
       <h2>Detrazione e riordino</h2>
@@ -200,7 +204,7 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
       <li><strong>Mutuo cointestato:</strong> il tetto annuo si ripartisce tra gli intestatari in parti uguali o secondo le quote contrattuali; unico caso in cui si può usare il 100% è il coniuge fiscalmente a carico. Il totale del beneficio resta invariato se tutti hanno capienza.</li>
       <li><strong>Mutuo oltre il costo dell'immobile:</strong> se inserisci il costo di acquisto comprensivo di spese, la quota detraibile viene ridotta in proporzione (costo / mutuo).</li>
       <li><strong>Riordino detrazioni (dal 2025):</strong> per redditi oltre 75.000 € e mutui stipulati dal 1° gennaio 2025, le spese detraibili complessive sono limitate a 14.000 € (reddito 75.000–100.000 €) o 8.000 € (oltre 100.000 €), moltiplicati per 0,5 (nessun figlio), 0,7 (un figlio), 0,85 (due figli) o 1 (più di due figli o figlio con disabilità). Le spese sanitarie sono escluse dal limite. I mutui stipulati entro il 31/12/2024 non sono soggetti al riordino. Per surroga o rinegoziazione rileva la data del nuovo contratto.</li>
-      <li><strong>Confronto finanziamento:</strong> stesso importo e durata, tasso pari al tasso del mutuo più lo spread indicato, costo di apertura zero e nessuna detrazione. Il confronto usa il costo netto oltre al capitale: per il mutuo interessi + costi iniziali − detrazioni; per il finanziamento solo interessi.</li>
+      <li><strong>Confronto finanziamento:</strong> stesso importo e durata, tasso pari al tasso del mutuo più lo spread indicato, costo di apertura indicato (default 0) e nessuna detrazione. Il confronto usa il costo netto oltre al capitale: per il mutuo interessi + costi iniziali − detrazioni; per il finanziamento interessi + costi di apertura. Viene mostrato anche lo spread di pareggio, cioè lo spread al quale i due costi netti coincidono.</li>
       <li><strong>Altri oneri detraibili:</strong> il simulatore li sottrae dal tetto complessivo del riordino assumendo che il mutuo venga ridotto dopo oneri di aliquota pari o superiore; il riordino reale riduce prima le detrazioni con percentuale più bassa. Verifica sempre il risultato con il commercialista o il 730.</li>
       <li><strong>Link e salvataggi:</strong> tutti i parametri vengono scritti nell'URL, quindi il link è condivisibile. Le simulazioni salvate restano nel localStorage del browser e non vengono inviate a nessun server.</li>
     </ul>
@@ -208,7 +212,7 @@ tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
   </section>
 </main>
 <script type="module">
-import { simulate, simulateFinancing } from './calc.mjs';
+import { simulate, simulateFinancing, breakEvenFinancingRate } from './calc.mjs';
 
 const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 const pct = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -224,7 +228,7 @@ const saveMsg = document.getElementById('saveMsg');
 const saveBtn = document.getElementById('saveBtn');
 const copyBtn = document.getElementById('copyBtn');
 
-const FIELD_IDS = ['amountK', 'rate', 'years', 'spread', 'bank', 'perito', 'mutuo', 'purpose', 'contractYear', 'income', 'children', 'otherDeductible', 'propertyCost'];
+const FIELD_IDS = ['amountK', 'rate', 'years', 'spread', 'finOpening', 'bank', 'perito', 'mutuo', 'purpose', 'contractYear', 'income', 'children', 'otherDeductible', 'propertyCost'];
 const STORAGE_KEY = 'mutuo-simulations-v1';
 
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -313,6 +317,7 @@ function readInputs() {
     rate: read('rate'),
     years: read('years'),
     spread: read('spread'),
+    finOpening: read('finOpening'),
     bank: read('bank'),
     perito: read('perito'),
     mutuo: read('mutuo'),
@@ -330,7 +335,7 @@ function validate(v) {
   if (!Number.isFinite(v.rate) || v.rate < 0 || v.rate > 30) return 'Inserisci un tasso fisso annuo tra 0% e 30%.';
   if (!Number.isFinite(v.spread) || v.spread < 0 || v.spread > 30) return 'Inserisci uno spread del finanziamento tra 0% e 30%.';
   if (!Number.isInteger(v.years) || v.years < 1 || v.years > 50) return 'Inserisci una durata intera tra 1 e 50 anni.';
-  for (const [key, name] of [['bank', 'spese banca'], ['perito', 'spese perito'], ['mutuo', 'spese notaio/atto mutuo'], ['income', 'reddito'], ['otherDeductible', 'altri oneri detraibili'], ['propertyCost', 'costo immobile']]) {
+  for (const [key, name] of [['finOpening', 'costi apertura finanziamento'], ['bank', 'spese banca'], ['perito', 'spese perito'], ['mutuo', 'spese notaio/atto mutuo'], ['income', 'reddito'], ['otherDeductible', 'altri oneri detraibili'], ['propertyCost', 'costo immobile']]) {
     if (!Number.isFinite(v[key]) || v[key] < 0) return `Controlla il campo ${name}: deve essere un numero non negativo.`;
   }
   if (!Number.isInteger(v.children) || v.children < 0 || v.children > 20) return 'Inserisci un numero intero di figli a carico tra 0 e 20.';
@@ -354,7 +359,16 @@ function render() {
 
   const s = simulate(v);
   const finRate = v.rate + v.spread;
-  const fin = simulateFinancing({ amountK: v.amountK, rate: finRate, years: v.years });
+  const fin = simulateFinancing({ amountK: v.amountK, rate: finRate, years: v.years, openingCosts: v.finOpening });
+  const breakEvenRate = breakEvenFinancingRate({ amountK: v.amountK, years: v.years, targetExtraCost: s.extraCost, openingCosts: v.finOpening });
+  let breakEvenHtml;
+  if (breakEvenRate === null) {
+    breakEvenHtml = 'Nessun pareggio: anche a tasso 0% il finanziamento costa più del mutuo.';
+  } else {
+    const beSpread = breakEvenRate - v.rate;
+    const sign = beSpread > 0.005 ? '+' : '';
+    breakEvenHtml = `Spread di pareggio: <strong>${sign}${pct2.format(beSpread)}%</strong> (tasso finanziamento ${pct2.format(breakEvenRate)}%)${beSpread < -0.005 ? ' — serve un tasso inferiore a quello del mutuo.' : ''}`;
+  }
   const delta = Math.round((fin.extraCost - s.extraCost) * 100) / 100;
   const cheaper = Math.abs(delta) < 0.005 ? 'pari' : delta > 0 ? 'mutuo' : 'finanziamento';
   const verdict = cheaper === 'mutuo'
@@ -416,13 +430,14 @@ function render() {
           <small>tasso ${pct2.format(finRate)}% · rata ${eur.format(fin.payment)}</small>
           <dl>
             <div><dt>Interessi</dt><dd>${eur.format(fin.totalInterest)}</dd></div>
-            <div><dt>Costi apertura</dt><dd>${eur.format(0)}</dd></div>
+            <div><dt>Costi apertura</dt><dd>${eur.format(fin.openingCosts)}</dd></div>
             <div><dt>Detrazioni</dt><dd>${eur.format(0)}</dd></div>
             <div><dt>Totale da restituire</dt><dd>${eur.format(fin.totalPaid)}</dd></div>
           </dl>
         </div>
       </div>
       <p class="verdict${cheaper !== 'pari' ? ' win' : ''}">${verdict}</p>
+      <p class="breakeven">${breakEvenHtml}</p>
     </div>
     <div class="cards">
       <div class="stat"><span>Rata mensile</span><strong>${eur.format(s.payment)}</strong><small>${lastDiff ? `ultima rata ${eur.format(s.lastPayment)}` : 'rata costante'}</small></div>
