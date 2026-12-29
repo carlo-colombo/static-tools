@@ -20,6 +20,7 @@ Static, dependency-free browser toys hosted on GitHub Pages. One folder per tool
 | `mint-works/` | Board game, single HTML file |
 | `split-flap/` | Split-flap display, single HTML file |
 | `mini-rogue/` | Mini Rogue dungeon crawler, single HTML file |
+| `mutuo/` | Italian mortgage simulator with IRPEF deduction calculator, HTML + ES module |
 | `pcparts/` | Wingspan Pocket rig builder — Vue 3 + Web Worker, multi-file |
 | `sw.js` | Service worker, cache-first |
 | `manifest.json` | PWA manifest |

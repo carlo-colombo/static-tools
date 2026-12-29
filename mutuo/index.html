@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5f8b">
+<title>Simulatore Mutuo — Prima Casa</title>
+<link rel="manifest" href="../manifest.json">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f3f6fa;--panel:#fff;--ink:#14212e;--muted:#5a6b7c;--line:#dbe3ec;
+  --accent:#1f5f8b;--accent-ink:#fff;--soft:#eaf2f8;--good:#0f7a4f;--bad:#a33a2b;
+  --shadow:0 10px 30px rgba(20,40,60,.08);--radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f171f;--panel:#16222d;--ink:#e8eef5;--muted:#9db0c2;--line:#2c3d4d;
+  --accent:#5aa9d6;--accent-ink:#08131c;--soft:#1d2d3b;--good:#64c99a;--bad:#f08a78;
+  --shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2,h3,p{margin-top:0}
+header{max-width:1180px;margin:0 auto;padding:1.2rem 1rem .7rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.home-link{color:var(--accent);text-decoration:none;font-weight:700;font-size:.85rem;white-space:nowrap}
+.home-link:hover{text-decoration:underline}
+header h1{font-size:clamp(1.5rem,3vw,2rem);margin:0;line-height:1.15}
+header p{margin:.2rem 0 0;color:var(--muted);font-size:.95rem}
+main{max-width:1180px;margin:0 auto;padding:0 1rem 2rem}
+.layout{display:grid;grid-template-columns:minmax(320px,430px) minmax(0,1fr);gap:1rem;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.1rem;min-width:0}
+.panel h2{font-size:1.05rem;margin:0 0 .7rem;padding-bottom:.45rem;border-bottom:1px solid var(--line)}
+.panel h2:not(:first-child){margin-top:1.2rem}
+label{display:flex;flex-direction:column;gap:.3rem;font-size:.86rem;font-weight:600;color:var(--muted);min-width:0}
+label .hint{font-weight:400;font-size:.76rem}
+input,select{font:inherit;font-size:.98rem;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:.55rem .65rem;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:1px;border-color:var(--accent)}
+small{font-size:.76rem;color:var(--muted);font-weight:400}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.error{color:var(--bad);font-weight:600;font-size:.88rem;min-height:1.2em;margin:.9rem 0 0}
+.result-head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-bottom:.8rem}
+.big{background:var(--soft);border-radius:12px;padding:.8rem .9rem;border:1px solid var(--line)}
+.big span{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.big strong{display:block;font-size:clamp(1.35rem,2.6vw,1.8rem);line-height:1.2;margin:.15rem 0}
+.big small{display:block}
+.big.accent{background:color-mix(in srgb,var(--good) 12%,var(--panel));border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.big.accent strong{color:var(--good)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.stat{border:1px solid var(--line);border-radius:10px;padding:.55rem .65rem;min-width:0}
+.stat span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.stat strong{display:block;font-size:1.02rem;margin:.1rem 0}
+.stats-note{margin:.8rem 0 0;font-size:.85rem;color:var(--muted)}
+.stats-note ul{margin:.35rem 0 0;padding-left:1.1rem}
+.stats-note li{margin:.15rem 0}
+.table-wrap{margin-top:.9rem;overflow:auto;max-height:390px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{padding:.45rem .55rem;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{position:sticky;top:0;background:var(--soft);z-index:1;font-size:.73rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+tfoot td{font-weight:700;background:var(--soft);position:sticky;bottom:0}
+.notes{margin-top:1rem;font-size:.86rem;color:var(--muted)}
+.notes h2{color:var(--ink)}
+.notes ul{padding-left:1.15rem;margin:.4rem 0}
+.notes li{margin:.35rem 0}
+.notes strong{color:var(--ink)}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.result-head{grid-template-columns:1fr}}
+@media (max-width:560px){.grid3,.grid2,.cards{grid-template-columns:1fr}header{padding-top:.8rem}}
+</style>
+</head>
+<body>
+<header>
+  <a class="home-link" href="../">← Hub</a>
+  <div>
+    <h1>Simulatore Mutuo</h1>
+    <p>Tasso fisso, costo totale e detrazione IRPEF del 19% su interessi e oneri accessori (regole italiane 2025–2026).</p>
+  </div>
+</header>
+<main>
+  <div class="layout">
+    <form id="form" class="panel" novalidate>
+      <h2>Dati del mutuo</h2>
+      <div class="grid3">
+        <label>Importo mutuo <span class="hint">migliaia di €</span>
+          <input id="amountK" type="number" inputmode="decimal" min="0.1" step="1" value="200" required>
+          <small id="amountHint">= € 200.000</small>
+        </label>
+        <label>Tasso fisso annuo (%)
+          <input id="rate" type="number" inputmode="decimal" min="0" max="30" step="0.01" value="3" required>
+        </label>
+        <label>Durata (anni)
+          <input id="years" type="number" inputmode="numeric" min="1" max="50" step="1" value="25" required>
+        </label>
+      </div>
+
+      <h2>Costi iniziali (€)</h2>
+      <div class="grid3">
+        <label>Banca <span class="hint">istruttoria, ecc.</span>
+          <input id="bank" type="number" inputmode="decimal" min="0" step="10" value="500">
+        </label>
+        <label>Perito
+          <input id="perito" type="number" inputmode="decimal" min="0" step="10" value="300">
+        </label>
+        <label>Notaio / atto mutuo <span class="hint">incl. imposta sostitutiva</span>
+          <input id="mutuo" type="number" inputmode="decimal" min="0" step="10" value="1500">
+        </label>
+      </div>
+
+      <h2>Detrazione e riordino</h2>
+      <div class="grid2">
+        <label>Tipo di mutuo
+          <select id="purpose">
+            <option value="acquisto">Acquisto prima casa (4.000 €)</option>
+            <option value="costruzione">Costruzione/ristrutturazione (2.582,28 €)</option>
+          </select>
+        </label>
+        <label>Data di stipula
+          <select id="contractYear">
+            <option value="2025">Dal 1° gennaio 2025</option>
+            <option value="2024">Entro il 31/12/2024</option>
+          </select>
+        </label>
+        <label>Reddito complessivo annuo (€)
+          <input id="income" type="number" inputmode="decimal" min="0" step="1000" value="30000">
+        </label>
+        <label>Figli fiscalmente a carico
+          <input id="children" type="number" inputmode="numeric" min="0" max="20" step="1" value="0">
+        </label>
+        <label>Altri oneri detraibili (€/anno) <span class="hint">esclusi quelli sanitari</span>
+          <input id="otherDeductible" type="number" inputmode="decimal" min="0" step="100" value="0">
+        </label>
+        <label>Costo immobile + spese (€) <span class="hint">0 = nessun limite</span>
+          <input id="propertyCost" type="number" inputmode="decimal" min="0" step="1000" value="0">
+        </label>
+      </div>
+      <p class="error" id="error" role="alert"></p>
+    </form>
+
+    <section id="results" class="panel" aria-live="polite"></section>
+  </div>
+
+  <section class="panel notes">
+    <h2>Come viene calcolato</h2>
+    <ul>
+      <li><strong>Rata e interessi:</strong> ammortamento alla francese, tasso fisso, 12 rate mensili l'anno, rata arrotondata al centesimo e ultima rata di conguaglio. La stipula si assume a inizio anno.</li>
+      <li><strong>Detrazione 19%:</strong> su interessi passivi e oneri accessori del mutuo (spese banca/istruttoria, perito, notaio per l'atto di mutuo e imposta sostitutiva). Tetto annuo <strong>4.000 €</strong> per l'acquisto dell'abitazione principale, <strong>2.582,28 €</strong> per costruzione/ristrutturazione. Il rimborso massimo teorico è quindi 760 € o 490,63 € l'anno.</li>
+      <li><strong>Non sono detraibili:</strong> notaio per la compravendita, imposte di registro/IVA/ipotecarie/catastali, assicurazioni sull'immobile e spese di incasso rate.</li>
+      <li><strong>Serve capienza IRPEF:</strong> la detrazione riduce l'IRPEF dovuta; se l'imposta è insufficiente, il beneficio effettivo è minore.</li>
+      <li><strong>Mutuo cointestato:</strong> il tetto annuo si ripartisce tra gli intestatari in parti uguali o secondo le quote contrattuali; unico caso in cui si può usare il 100% è il coniuge fiscalmente a carico. Il totale del beneficio resta invariato se tutti hanno capienza.</li>
+      <li><strong>Mutuo oltre il costo dell'immobile:</strong> se inserisci il costo di acquisto comprensivo di spese, la quota detraibile viene ridotta in proporzione (costo / mutuo).</li>
+      <li><strong>Riordino detrazioni (dal 2025):</strong> per redditi oltre 75.000 € e mutui stipulati dal 1° gennaio 2025, le spese detraibili complessive sono limitate a 14.000 € (reddito 75.000–100.000 €) o 8.000 € (oltre 100.000 €), moltiplicati per 0,5 (nessun figlio), 0,7 (un figlio), 0,85 (due figli) o 1 (più di due figli o figlio con disabilità). Le spese sanitarie sono escluse dal limite. I mutui stipulati entro il 31/12/2024 non sono soggetti al riordino. Per surroga o rinegoziazione rileva la data del nuovo contratto.</li>
+      <li><strong>Altri oneri detraibili:</strong> il simulatore li sottrae dal tetto complessivo del riordino assumendo che il mutuo venga ridotto dopo oneri di aliquota pari o superiore; il riordino reale riduce prima le detrazioni con percentuale più bassa. Verifica sempre il risultato con il commercialista o il 730.</li>
+    </ul>
+    <p>Fonte: Agenzia delle Entrate, <em>Tutte le agevolazioni della dichiarazione 2026 — Interessi passivi per mutui</em>; art. 15 e art. 16-ter TUIR. Simulazione indicativa, non sostituisce consulenza bancaria o fiscale.</p>
+  </section>
+</main>
+<script type="module">
+import { simulate } from './calc.mjs';
+
+const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+const pct = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const form = document.getElementById('form');
+const results = document.getElementById('results');
+const errorEl = document.getElementById('error');
+const amountHint = document.getElementById('amountHint');
+
+const read = (id) => {
+  const raw = document.getElementById(id).value.trim().replace(',', '.');
+  return raw === '' ? NaN : Number(raw);
+};
+
+function readInputs() {
+  return {
+    amountK: read('amountK'),
+    rate: read('rate'),
+    years: read('years'),
+    bank: read('bank'),
+    perito: read('perito'),
+    mutuo: read('mutuo'),
+    purpose: document.getElementById('purpose').value,
+    contractYear: Number(document.getElementById('contractYear').value),
+    income: read('income'),
+    children: read('children'),
+    otherDeductible: read('otherDeductible'),
+    propertyCost: read('propertyCost')
+  };
+}
+
+function validate(v) {
+  if (!Number.isFinite(v.amountK) || v.amountK <= 0) return 'Inserisci un importo del mutuo maggiore di zero (in migliaia di €).';
+  if (!Number.isFinite(v.rate) || v.rate < 0 || v.rate > 30) return 'Inserisci un tasso fisso annuo tra 0% e 30%.';
+  if (!Number.isInteger(v.years) || v.years < 1 || v.years > 50) return 'Inserisci una durata intera tra 1 e 50 anni.';
+  for (const [key, name] of [['bank', 'spese banca'], ['perito', 'spese perito'], ['mutuo', 'spese notaio/atto mutuo'], ['income', 'reddito'], ['otherDeductible', 'altri oneri detraibili'], ['propertyCost', 'costo immobile']]) {
+    if (!Number.isFinite(v[key]) || v[key] < 0) return `Controlla il campo ${name}: deve essere un numero non negativo.`;
+  }
+  if (!Number.isInteger(v.children) || v.children < 0 || v.children > 20) return 'Inserisci un numero intero di figli a carico tra 0 e 20.';
+  return '';
+}
+
+function render() {
+  const v = readInputs();
+  amountHint.textContent = Number.isFinite(v.amountK) && v.amountK > 0 ? `= ${eur.format(v.amountK * 1000)}` : '= € —';
+
+  const error = validate(v);
+  errorEl.textContent = error;
+  if (error) {
+    results.innerHTML = '<p class="stats-note">Correggi i dati del modulo per vedere la simulazione.</p>';
+    return;
+  }
+
+  const s = simulate(v);
+  const lastDiff = Math.abs(s.lastPayment - s.payment) >= 0.01;
+  const rows = s.annual.map(r => `
+    <tr>
+      <td>${r.year}</td>
+      <td>${eur.format(r.interest)}</td>
+      <td>${r.accessory ? eur.format(r.accessory) : '—'}</td>
+      <td>${eur.format(r.eligible)}</td>
+      <td>${eur.format(r.deduction)}</td>
+    </tr>`).join('');
+  const totalEligible = s.annual.reduce((sum, r) => sum + r.eligible, 0);
+
+  const notes = [];
+  if (s.propertyRatio < 1) {
+    notes.push(`Mutuo superiore al costo dell'immobile: la quota detraibile è ridotta in proporzione (${pct.format(s.propertyRatio * 100)}% = costo ${eur.format(v.propertyCost)} / mutuo ${eur.format(s.principal)}).`);
+  }
+  if (s.riordino) {
+    notes.push(`Riordino detrazioni applicato: tetto complessivo spese detraibili ${eur.format(s.riordino.cap)} (base ${eur.format(s.riordino.base)} × coefficiente ${s.riordino.coef.toString().replace('.', ',')}); tolti ${eur.format(s.riordino.otherDeductible)} di altri oneri restano ${eur.format(s.riordino.available)} per il mutuo.`);
+  } else {
+    notes.push('Riordino detrazioni non applicato: riguarda redditi oltre 75.000 € con mutui stipulati dal 1° gennaio 2025.');
+  }
+
+  results.innerHTML = `
+    <div class="result-head">
+      <div class="big">
+        <span>Costo totale del mutuo</span>
+        <strong>${eur.format(s.totalCost)}</strong>
+        <small>rate + costi iniziali</small>
+      </div>
+      <div class="big accent">
+        <span>Costo netto dopo detrazioni</span>
+        <strong>${eur.format(s.netCost)}</strong>
+        <small>risparmio fiscale stimato ${eur.format(s.totalDeduction)}</small>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="stat"><span>Rata mensile</span><strong>${eur.format(s.payment)}</strong><small>${lastDiff ? `ultima rata ${eur.format(s.lastPayment)}` : 'rata costante'}</small></div>
+      <div class="stat"><span>Interessi totali</span><strong>${eur.format(s.totalInterest)}</strong></div>
+      <div class="stat"><span>Totale da restituire alla banca</span><strong>${eur.format(s.totalPaid)}</strong><small>capitale + interessi</small></div>
+      <div class="stat"><span>Costi iniziali</span><strong>${eur.format(s.initialCosts)}</strong><small>banca ${eur.format(v.bank)} + perito ${eur.format(v.perito)} + mutuo ${eur.format(v.mutuo)}</small></div>
+      <div class="stat"><span>Detrazione IRPEF totale (19%)</span><strong>${eur.format(s.totalDeduction)}</strong><small>tetto annuo ${eur.format(s.limit)} · max ${eur.format(s.maxAnnualDeduction)}/anno</small></div>
+      <div class="stat"><span>Spese detraibili ammesse</span><strong>${eur.format(totalEligible)}</strong><small>interessi + oneri entro i tetti</small></div>
+    </div>
+    <div class="stats-note">
+      <ul>${notes.map(n => `<li>${n}</li>`).join('')}</ul>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Anno</th><th>Interessi</th><th>Oneri accessori</th><th>Spese detraibili</th><th>Detrazione 19%</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><td>Totale</td><td>${eur.format(s.totalInterest)}</td><td>${eur.format(s.initialCosts)}</td><td>${eur.format(totalEligible)}</td><td>${eur.format(s.totalDeduction)}</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="stats-note">Detrazione calcolata anno per anno sugli interessi pagati (criterio di cassa) e sugli oneri accessori sostenuti nel primo anno. La capienza IRPEF non è simulata.</p>
+  `;
+}
+
+form.addEventListener('input', render);
+form.addEventListener('change', render);
+form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+render();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('../sw.js').catch(err => console.log('Service Worker registration failed', err));
+    });
+  }
+</script>
+</body>
+</html>

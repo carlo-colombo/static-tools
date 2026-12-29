@@ -1,4 +1,4 @@
-const CACHE_NAME = 'static-tools-v15';
+const CACHE_NAME = 'static-tools-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -39,6 +39,9 @@ const ASSETS = [
   './split-flap/index.html',
   './mini-rogue/',
   './mini-rogue/index.html',
+  './mutuo/',
+  './mutuo/index.html',
+  './mutuo/calc.mjs',
   './manifest.json',
   './icon-192.svg',
   './icon-512.svg'
