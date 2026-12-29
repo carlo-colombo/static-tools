@@ -15,26 +15,60 @@ function riordinoCap(income, children) {
     return { base, coef, cap: round2(base * coef) };
 }
 
-export function simulate(input) {
-    const P = round2(input.amountK * 1000);
-    const monthlyRate = input.rate / 100 / 12;
-    const months = Math.round(input.years * 12);
-    const initialCosts = round2(input.bank + input.perito + input.mutuo);
-    const limit = ANNUAL_LIMIT[input.purpose] ?? ANNUAL_LIMIT.acquisto;
-
+export function amortize(amountK, rate, years) {
+    const principal = round2(amountK * 1000);
+    const monthlyRate = rate / 100 / 12;
+    const months = Math.round(years * 12);
     const annuity = monthlyRate === 0
-        ? P / months
-        : P * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
+        ? principal / months
+        : principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
     const payment = round2(annuity);
 
-    let balance = P;
+    let balance = principal;
     let totalInterest = 0;
     let totalPaid = 0;
     let lastPayment = payment;
-    const annual = [];
+    const yearlyInterest = [];
 
-    const ratio = input.propertyCost > 0 && P > input.propertyCost
-        ? input.propertyCost / P
+    for (let y = 0; y < years; y++) {
+        let interestYear = 0;
+        for (let m = 0; m < 12; m++) {
+            const index = y * 12 + m + 1;
+            const interest = balance * monthlyRate;
+            let principalPart;
+            let paid;
+            if (index === months) {
+                principalPart = balance;
+                paid = principalPart + interest;
+                lastPayment = paid;
+            } else {
+                principalPart = payment - interest;
+                paid = payment;
+            }
+            balance -= principalPart;
+            interestYear += interest;
+            totalInterest += interest;
+            totalPaid += paid;
+        }
+        yearlyInterest.push(round2(interestYear));
+    }
+
+    return {
+        principal,
+        payment,
+        lastPayment: round2(lastPayment),
+        totalInterest: round2(totalInterest),
+        totalPaid: round2(totalPaid),
+        yearlyInterest
+    };
+}
+
+export function simulate(input) {
+    const schedule = amortize(input.amountK, input.rate, input.years);
+    const initialCosts = round2(input.bank + input.perito + input.mutuo);
+    const limit = ANNUAL_LIMIT[input.purpose] ?? ANNUAL_LIMIT.acquisto;
+    const ratio = input.propertyCost > 0 && schedule.principal > input.propertyCost
+        ? input.propertyCost / schedule.principal
         : 1;
 
     const riordinoApplies = input.contractYear >= 2025 && input.income > 75000;
@@ -43,63 +77,54 @@ export function simulate(input) {
         ? Math.max(0, riordino.cap - input.otherDeductible)
         : Infinity;
 
-    for (let y = 0; y < input.years; y++) {
-        let interestYear = 0;
-        for (let m = 0; m < 12; m++) {
-            const index = y * 12 + m + 1;
-            const interest = balance * monthlyRate;
-            let principal;
-            let paid;
-            if (index === months) {
-                principal = balance;
-                paid = principal + interest;
-                lastPayment = paid;
-            } else {
-                principal = payment - interest;
-                paid = payment;
-            }
-            balance -= principal;
-            interestYear += interest;
-            totalInterest += interest;
-            totalPaid += paid;
-        }
-
+    const annual = schedule.yearlyInterest.map((interestYear, y) => {
         const accessory = y === 0 ? initialCosts : 0;
-        interestYear = round2(interestYear);
         const rawEligible = round2((interestYear + accessory) * ratio);
         let eligible = round2(Math.min(limit, rawEligible));
         if (riordinoApplies) eligible = round2(Math.min(eligible, riordinoAvailable));
-        const deduction = round2(eligible * DEDUCTION_RATE);
-
-        annual.push({
+        return {
             year: y + 1,
             interest: interestYear,
             accessory,
             eligible,
-            deduction
-        });
-    }
+            deduction: round2(eligible * DEDUCTION_RATE)
+        };
+    });
 
     const totalDeduction = round2(annual.reduce((sum, row) => sum + row.deduction, 0));
-    totalInterest = round2(totalInterest);
-    totalPaid = round2(totalPaid);
-    const totalCost = round2(totalPaid + initialCosts);
+    const totalCost = round2(schedule.totalPaid + initialCosts);
     const netCost = round2(totalCost - totalDeduction);
 
     return {
-        principal: P,
-        payment,
-        lastPayment: round2(lastPayment),
-        totalInterest,
-        totalPaid,
+        principal: schedule.principal,
+        payment: schedule.payment,
+        lastPayment: schedule.lastPayment,
+        totalInterest: schedule.totalInterest,
+        totalPaid: schedule.totalPaid,
         initialCosts,
         totalCost,
         annual,
         totalDeduction,
         netCost,
+        extraCost: round2(schedule.totalInterest + initialCosts - totalDeduction),
         limit,
         maxAnnualDeduction: round2(limit * DEDUCTION_RATE),
         propertyRatio: ratio,
         riordino: riordino ? { ...riordino, otherDeductible: input.otherDeductible, available: round2(riordinoAvailable) } : null
+    };
+}
+
+export function simulateFinancing({ amountK, rate, years }) {
+    const schedule = amortize(amountK, rate, years);
+    return {
+        principal: schedule.principal,
+        rate,
+        payment: schedule.payment,
+        lastPayment: schedule.lastPayment,
+        totalInterest: schedule.totalInterest,
+        totalPaid: schedule.totalPaid,
+        initialCosts: 0,
+        totalDeduction: 0,
+        extraCost: schedule.totalInterest
     };
 }

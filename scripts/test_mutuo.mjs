@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { simulate } from '../mutuo/calc.mjs';
+import { simulate, simulateFinancing } from '../mutuo/calc.mjs';
 
 const base = {
     amountK: 200,
@@ -59,5 +59,17 @@ const over = simulate({ ...base, propertyCost: 100000, rate: 6 });
 const raw = over.annual[0].interest + over.annual[0].accessory;
 const expected = Math.round(Math.min(4000, raw * 0.5) * 100) / 100;
 assert.equal(over.annual[0].eligible, expected);
+
+// Finanziamento: stessi interessi del mutuo a parità di tasso, zero costi e zero detrazioni.
+const fin = simulateFinancing({ amountK: 200, rate: 3, years: 25 });
+assert.equal(fin.payment, m.payment);
+assert.equal(fin.totalInterest, m.totalInterest);
+assert.equal(fin.initialCosts, 0);
+assert.equal(fin.totalDeduction, 0);
+assert.equal(fin.extraCost, fin.totalInterest);
+assert.equal(fin.totalPaid, Math.round((fin.principal + fin.totalInterest) * 100) / 100);
+const finHigher = simulateFinancing({ amountK: 200, rate: 4, years: 25 });
+assert.ok(finHigher.totalInterest > fin.totalInterest);
+assert.equal(m.extraCost, Math.round((m.totalInterest + m.initialCosts - m.totalDeduction) * 100) / 100);
 
 console.log('mutuo calc: all tests passed');

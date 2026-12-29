@@ -1,4 +1,4 @@
-const CACHE_NAME = 'static-tools-v17';
+const CACHE_NAME = 'static-tools-v18';
 const ASSETS = [
   './',
   './index.html',
